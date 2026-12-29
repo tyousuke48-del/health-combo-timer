@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>健康ルーティン・コンボタイマー</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f1419" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #182028;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --warn: #fbbf24;
+      --text: #e6edf3;
+      --muted: #94a3b8;
+      --danger: #f87171;
+      --border: #263241;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.5;
+    }
+    .app { max-width: 640px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    h1 { font-size: 1.25rem; margin: 0; }
+    .streak-bar {
+      display: flex;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+    .pill {
+      background: #182028;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pill.done {
+      border-color: var(--accent-2);
+      color: var(--accent-2);
+      background: rgba(52, 211, 153, 0.12);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button {
+      background: #23303d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #06131a;
+      font-weight: 700;
+      border: none;
+    }
+    button.success {
+      background: var(--accent-2);
+      color: #052016;
+      font-weight: 700;
+      border: none;
+    }
+    button.danger { color: var(--danger); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .stage { text-align: center; padding: 12px 0; }
+    .step-badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .step-title { font-size: 1.5rem; font-weight: 700; }
+    .phase-banner {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 1rem;
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--warn);
+      min-height: 1.8em;
+    }
+    .phase-banner.hidden { display: none; }
+    .timer {
+      font-size: 3.4rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin: 4px 0;
+    }
+    .cue { color: var(--muted); min-height: 1.5em; }
+    .progress-wrap {
+      height: 8px;
+      background: #0d1217;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s linear;
+    }
+    .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .controls .primary { grid-column: span 2; }
+    .voice-bar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    input, select {
+      background: #0f1419;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+    }
+    .step-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .step-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #11171d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .step-item.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .step-meta { font-size: 0.85rem; color: var(--muted); }
+    .tag {
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--accent-2);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .add-form {
+      display: grid;
+      grid-template-columns: 1fr 120px 80px auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (max-width: 520px) {
+      .add-form { grid-template-columns: 1fr 1fr; }
+      .add-form button { grid-column: span 2; }
+    }
+    .small-btn { padding: 6px 9px; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>健康ルーティン・コンボタイマー</h1>
+      <div class="streak-bar">
+        <span class="pill" id="streakPill">連続 0日</span>
+        <span class="pill" id="totalPill">累計 0回</span>
+        <span class="pill" id="todayPill">今日: 未</span>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="row" style="margin-bottom: 10px;">
+        <button type="button" onclick="loadPreset('morning')">朝リセット</button>
+        <button type="button" onclick="loadPreset('night')">夜クールダウン</button>
+        <button type="button" onclick="testVoice()">音声テスト</button>
+      </div>
+
+      <div class="stage">
+        <div class="step-badge" id="stepCounter">待機中</div>
+        <div class="step-title" id="currentName">準備OK</div>
+        <div class="phase-banner hidden" id="phaseBanner">吸う 1</div>
+        <div class="timer" id="remaining">00:00</div>
+        <div class="cue" id="currentCue">「開始」を押すと音声ガイドで順番に進みます</div>
+        <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="primary" id="startBtn" onclick="toggleRun()">開始</button>
+        <button type="button" onclick="skipStep()">次へ</button>
+        <button type="button" onclick="resetCombo()">リセット</button>
+      </div>
+
+      <div class="voice-bar" style="margin-top: 12px;">
+        <label><input type="checkbox" id="voiceEnabled" checked /> 音声ガイド</label>
+        <label><input type="checkbox" id="breathCountVoice" checked /> 4-4-4-4カウント読み上げ</label>
+        <label>速度 <input type="range" id="voiceRate" min="0.7" max="1.4" step="0.05" value="1.05" /> <span id="rateVal">1.05</span></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
+        <strong>ルーティン構成（合計: <span id="totalSec">0</span>秒）</strong>
+      </div>
+      <ul class="step-list" id="stepList"></ul>
+
+      <form class="add-form" onsubmit="addStep(event)">
+        <input id="newName" type="text" placeholder="例: ボックス呼吸 / ぶら下がり" required />
+        <select id="newMode">
+          <option value="normal">通常</option>
+          <option value="box">呼吸 4-4-4-4</option>
+        </select>
+        <input id="newSec" type="number" min="5" max="900" value="64" required />
+        <button type="submit" class="success">追加</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "health_combo_timer_v2";
+    const BOX_PHASES = [
+      { label: "吸う", sec: 4 },
+      { label: "止める", sec: 4 },
+      { label: "吐く", sec: 4 },
+      { label: "止める", sec: 4 }
+    ];
+    const BOX_CYCLE_SEC = 16;
+
+    const PRESETS = {
+      morning: [
+        { id: crypto.randomUUID(), name: "ボックスブリージング", mode: "box", sec: 64, cue: "4秒吸う・4秒止める・4秒吐く・4秒止める" },
+        { id: crypto.randomUUID(), name: "ぶら下がり", mode: "normal", sec: 15, cue: "肩の力を抜いて15秒キープ" },
+        { id: crypto.randomUUID(), name: "鎖骨リンパケア", mode: "normal", sec: 30, cue: "内側から外側へやさしくなでます" }
+      ],
+      night: [
+        { id: crypto.randomUUID(), name: "ボックスブリージング", mode: "box", sec: 64, cue: "4秒吸う・4秒止める・4秒吐く・4秒止める" },
+        { id: crypto.randomUUID(), name: "首・肩ストレッチ", mode: "normal", sec: 45, cue: "呼吸を止めずに左右へ倒します" }
+      ]
+    };
+
+    let state = loadState();
+    let idx = 0;
+    let left = state.steps[0]?.sec ?? 0;
+    let running = false;
+    let ticker = null;
+
+    function getTodayKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getYesterdayKey() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return getTodayKey(d);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.steps) && parsed.steps.length) {
+            return {
+              steps: parsed.steps.map(s => ({ ...s, mode: s.mode || "normal" })),
+              rate: parsed.rate ?? 1.05,
+              voice: parsed.voice ?? true,
+              breathCountVoice: parsed.breathCountVoice ?? true,
+              streak: parsed.streak ?? { count: 0, total: 0, lastDate: null }
+            };
+          }
+        }
+      } catch (_) {}
+      return {
+        steps: structuredClone(PRESETS.morning),
+        rate: 1.05,
+        voice: true,
+        breathCountVoice: true,
+        streak: { count: 0, total: 0, lastDate: null }
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function recordCompletion() {
+      const today = getTodayKey();
+      const yesterday = getYesterdayKey();
+      const st = state.streak || { count: 0, total: 0, lastDate: null };
+
+      st.total += 1;
+      if (st.lastDate === today) {
+        // 同日の再完了は連続日数を据え置き
+      } else if (st.lastDate === yesterday) {
+        st.count += 1;
+        st.lastDate = today;
+      } else {
+        st.count = 1;
+        st.lastDate = today;
+      }
+      state.streak = st;
+      saveState();
+      return st;
+    }
+
+    function getDisplayStreak() {
+      const st = state.streak || { count: 0, total: 0, lastDate: null };
+      const today = getTodayKey();
+      const yesterday = getYesterdayKey();
+      const isAlive = st.lastDate === today || st.lastDate === yesterday;
+      return {
+        count: isAlive ? st.count : 0,
+        total: st.total,
+        doneToday: st.lastDate === today
+      };
+    }
+
+    function speak(text, cancelPrev = true) {
+      if (!state.voice || !("speechSynthesis" in window)) return;
+      if (cancelPrev) window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ja-JP";
+      u.rate = state.rate;
+      window.speechSynthesis.speak(u);
+    }
+
+    function testVoice() {
+      speak("音声ガイドは正常です。吸う、1、2、3、4。");
+    }
+
+    function fmt(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function getBoxPhaseInfo(step, remainingSec) {
+      const elapsed = Math.max(0, step.sec - remainingSec);
+      const pos = elapsed % BOX_CYCLE_SEC;
+      const phaseIdx = Math.floor(pos / 4);
+      const count = (pos % 4) + 1;
+      return { phaseIdx, label: BOX_PHASES[phaseIdx].label, count };
+    }
+
+    function render() {
+      const steps = state.steps;
+      const step = steps[idx] || steps[0];
+      const total = steps.reduce((acc, s) => acc + Number(s.sec || 0), 0);
+      const st = getDisplayStreak();
+
+      document.getElementById("streakPill").textContent = `連続 ${st.count}日`;
+      document.getElementById("totalPill").textContent = `累計 ${st.total}回`;
+      const todayPill = document.getElementById("todayPill");
+      todayPill.textContent = st.doneToday ? "今日: 達成" : "今日: 未";
+      todayPill.classList.toggle("done", st.doneToday);
+
+      document.getElementById("totalSec").textContent = total;
+      document.getElementById("voiceEnabled").checked = state.voice;
+      document.getElementById("breathCountVoice").checked = state.breathCountVoice;
+      document.getElementById("voiceRate").value = state.rate;
+      document.getElementById("rateVal").textContent = Number(state.rate).toFixed(2);
+      document.getElementById("startBtn").textContent = running ? "一時停止" : "開始";
+
+      const banner = document.getElementById("phaseBanner");
+      if (step) {
+        document.getElementById("stepCounter").textContent = `ステップ ${idx + 1} / ${steps.length}`;
+        document.getElementById("currentName").textContent = step.name;
+        document.getElementById("remaining").textContent = fmt(left);
+        document.getElementById("currentCue").textContent = step.cue || `${step.sec}秒`;
+        const pct = step.sec > 0 ? ((step.sec - left) / step.sec) * 100 : 0;
+        document.getElementById("progressBar").style.width = `${Math.max(0, Math.min(100, pct))}%`;
+
+        if (step.mode === "box" && left > 0) {
+          const info = getBoxPhaseInfo(step, left);
+          banner.textContent = `${info.label}  ${info.count}`;
+          banner.classList.remove("hidden");
+        } else {
+          banner.classList.add("hidden");
+        }
+      }
+
+      const ul = document.getElementById("stepList");
+      ul.innerHTML = "";
+      steps.forEach((s, i) => {
+        const li = document.createElement("li");
+        li.className = `step-item ${i === idx ? "active" : ""}`;
+        const tag = s.mode === "box" ? `<span class="tag">4-4-4-4</span>` : "";
+        li.innerHTML = `
+          <div>
+            <div><strong>${i + 1}. ${escapeHtml(s.name)}</strong>${tag}</div>
+            <div class="step-meta">${s.sec}秒${s.cue ? ` ・ ${escapeHtml(s.cue)}` : ""}</div>
+          </div>
+          <div class="row">
+            <button type="button" class="small-btn" onclick="moveStep(${i}, -1)" ${i === 0 ? "disabled" : ""}>▲</button>
+            <button type="button" class="small-btn" onclick="moveStep(${i}, 1)" ${i === steps.length - 1 ? "disabled" : ""}>▼</button>
+            <button type="button" class="small-btn danger" onclick="removeStep(${i})" ${steps.length <= 1 ? "disabled" : ""}>削除</button>
+          </div>
+        `;
+        ul.appendChild(li);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function startStep(i, announce = true) {
+      idx = i;
+      left = Number(state.steps[idx].sec) || 10;
+      render();
+      if (announce) {
+        const s = state.steps[idx];
+        if (s.mode === "box") {
+          speak(`${s.name}、${s.sec}秒。吸う、1`);
+        } else {
+          speak(`${s.name}、${s.sec}秒。${s.cue || ""}`);
+        }
+      }
+    }
+
+    function toggleRun() {
+      if (running) {
+        pauseTimer();
+      } else {
+        running = true;
+        if (left <= 0 || left === Number(state.steps[idx]?.sec)) {
+          startStep(idx, true);
+        } else {
+          speak("再開します");
+        }
+        ticker = setInterval(tick, 1000);
+        render();
+      }
+    }
+
+    function pauseTimer() {
+      running = false;
+      clearInterval(ticker);
+      ticker = null;
+      window.speechSynthesis?.cancel();
+      render();
+    }
+
+    function tick() {
+      left -= 1;
+      const step = state.steps[idx];
+
+      if (left <= 0) {
+        if (idx + 1 < state.steps.length) {
+          startStep(idx + 1, true);
+        } else {
+          pauseTimer();
+          left = 0;
+          const st = recordCompletion();
+          document.getElementById("progressBar").style.width = "100%";
+          document.getElementById("currentCue").textContent = `コンボ完了！連続 ${st.count}日目です。`;
+          speak(`ルーティン完了です。連続${st.count}日目です。おつかれさまでした。`);
+          render();
+        }
+        return;
+      }
+
+      if (step?.mode === "box" && state.breathCountVoice) {
+        const info = getBoxPhaseInfo(step, left);
+        if (info.count === 1) {
+          speak(`${info.label}、1`);
+        } else {
+          speak(`${info.count}`);
+        }
+      } else if (left === 3) {
+        speak("あと3秒");
+      }
+
+      render();
+    }
+
+    function skipStep() {
+      if (idx + 1 < state.steps.length) {
+        startStep(idx + 1, running);
+      } else {
+        resetCombo();
+      }
+    }
+
+    function resetCombo() {
+      pauseTimer();
+      idx = 0;
+      left = Number(state.steps[0]?.sec) || 0;
+      render();
+    }
+
+    function addStep(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById("newName");
+      const modeInput = document.getElementById("newMode");
+      const secInput = document.getElementById("newSec");
+      const name = nameInput.value.trim();
+      const mode = modeInput.value;
+      const sec = Math.max(5, Math.min(900, Number(secInput.value) || 30));
+      if (!name) return;
+      const cue = mode === "box" ? "4秒吸う・4秒止める・4秒吐く・4秒止める" : "";
+      state.steps.push({ id: crypto.randomUUID(), name, mode, sec, cue });
+      saveState();
+      nameInput.value = "";
+      render();
+    }
+
+    function moveStep(i, delta) {
+      const target = i + delta;
+      if (target < 0 || target >= state.steps.length) return;
+      const [item] = state.steps.splice(i, 1);
+      state.steps.splice(target, 0, item);
+      if (idx === i) idx = target;
+      saveState();
+      render();
+    }
+
+    function removeStep(i) {
+      if (state.steps.length <= 1) return;
+      state.steps.splice(i, 1);
+      if (idx >= state.steps.length) idx = state.steps.length - 1;
+      left = Number(state.steps[idx].sec) || 0;
+      saveState();
+      render();
+    }
+
+    function loadPreset(key) {
+      pauseTimer();
+      state.steps = structuredClone(PRESETS[key]);
+      idx = 0;
+      left = Number(state.steps[0]?.sec) || 0;
+      saveState();
+      render();
+    }
+
+    document.getElementById("voiceEnabled").addEventListener("change", e => {
+      state.voice = e.target.checked;
+      saveState();
+    });
+
+    document.getElementById("breathCountVoice").addEventListener("change", e => {
+      state.breathCountVoice = e.target.checked;
+      saveState();
+    });
+
+    document.getElementById("voiceRate").addEventListener("input", e => {
+      state.rate = Number(e.target.value);
+      document.getElementById("rateVal").textContent = state.rate.toFixed(2);
+      saveState();
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+          console.warn("SW registration failed:", err);
+        });
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
